@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CASE//FILE #2187 - لوحة التحقيق</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== CSS RESET & VARIABLES ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: hsl(120, 5%, 3%);
+      --bg-card: hsl(120, 5%, 5%);
+      --fg: hsl(120, 100%, 75%);
+      --primary: hsl(120, 100%, 50%);
+      --primary-fg: hsl(120, 5%, 3%);
+      --secondary: hsl(120, 10%, 10%);
+      --secondary-fg: hsl(120, 60%, 60%);
+      --muted: hsl(120, 5%, 12%);
+      --muted-fg: hsl(120, 20%, 40%);
+      --border: hsl(120, 30%, 15%);
+      --destructive: hsl(0, 80%, 50%);
+      --yellow: hsl(50, 100%, 50%);
+      --radius: 0.375rem;
+      --font-sans: 'Noto Kufi Arabic', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== UTILITY CLASSES ===== */
+    .font-mono { font-family: var(--font-mono); }
+    .font-bold { font-weight: 700; }
+    .text-primary { color: var(--primary); }
+    .text-fg { color: var(--fg); }
+    .text-muted { color: var(--muted-fg); }
+    .text-secondary { color: var(--secondary-fg); }
+    .text-destructive { color: var(--destructive); }
+    .text-yellow { color: var(--yellow); }
+    .bg-card { background: var(--bg-card); }
+    .border-color { border-color: var(--border); }
+
+    /* ===== SCANLINE OVERLAY ===== */
+    .scanlines { position: relative; }
+    .scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,65,0.015) 2px, rgba(0,255,65,0.015) 4px);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes flicker { 0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:.3} 94%{opacity:1} 96%{opacity:.8} 97%{opacity:1} }
+    @keyframes slideIn { from{transform:translateY(10px);opacity:0} to{transform:translateY(0);opacity:1} }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    .cursor-blink { animation: blink 1s step-end infinite; }
+    .animate-flicker { animation: flicker 4s ease-in-out infinite; }
+    .animate-slide-in { animation: slideIn 0.4s ease-out forwards; opacity: 0; }
+    .animate-pulse { animation: pulse 2s ease-in-out infinite; }
+    .animate-spin { animation: spin 1s linear infinite; }
+
+    .neon-glow {
+      text-shadow: 0 0 7px hsla(120,100%,50%,0.6), 0 0 20px hsla(120,100%,50%,0.3), 0 0 42px hsla(120,100%,50%,0.15);
+    }
+    .neon-border-glow {
+      box-shadow: 0 0 5px hsla(120,100%,50%,0.2), inset 0 0 5px hsla(120,100%,50%,0.05);
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-card); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: hsl(120,60%,25%); }
+
+    /* ===== LAYOUT ===== */
+    .app-container { min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+    .main-content { flex: 1; padding: 1.5rem 1rem; max-width: 80rem; margin: 0 auto; width: 100%; }
+    .section-gap { margin-bottom: 2rem; }
+
+    /* ===== HEADER ===== */
+    .header { border-bottom: 1px solid var(--border); background: var(--bg-card); overflow: hidden; }
+    .header-status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.375rem 1rem; border-bottom: 1px solid var(--border);
+      font-size: 0.75rem; color: var(--muted-fg);
+    }
+    .header-status-bar .group { display: flex; align-items: center; gap: 1rem; }
+    .header-main { padding: 1.5rem 1rem; }
+    .header-content { display: flex; flex-direction: column; gap: 1rem; }
+    .header-title-area { flex: 1; }
+    .header-title-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .header-icon-box {
+      display: flex; align-items: center; justify-content: center;
+      height: 2.5rem; width: 2.5rem; border-radius: var(--radius);
+      border: 1px solid hsla(120,100%,50%,0.3); background: hsla(120,100%,50%,0.05);
+    }
+    .header-subtitle { font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.25em; color: var(--muted-fg); }
+    .header-case-id { font-size: 1.25rem; font-weight: 700; color: var(--primary); letter-spacing: -0.025em; }
+    .header-desc { font-size: 0.875rem; color: var(--secondary-fg); line-height: 1.6; max-width: 36rem; }
+    .status-box {
+      display: flex; flex-direction: column; gap: 0.5rem;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1rem; background: hsla(120,5%,3%,0.5); min-width: 220px;
+    }
+    .status-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; }
+    .status-dot { height: 6px; width: 6px; border-radius: 50%; background: var(--primary); }
+
+    /* ===== SECTION HEADER ===== */
+    .section-header {
+      display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-fg);
+    }
+    .section-header .line { height: 1px; flex: 1; background: var(--border); }
+    .section-header .label { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+
+    /* ===== EVIDENCE GRID ===== */
+    .evidence-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+    .evidence-card {
+      position: relative; text-align: right; border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem; background: var(--bg-card);
+      cursor: pointer; transition: all 0.3s; width: 100%;
+    }
+    .evidence-card:hover { border-color: hsla(120,100%,50%,0.2); background: hsla(120,10%,10%,0.5); }
+    .evidence-card.active { border-color: hsla(120,100%,50%,0.5); }
+    .evidence-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+    .evidence-icon-box {
+      display: flex; align-items: center; justify-content: center;
+      height: 2rem; width: 2rem; border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--muted); transition: all 0.3s;
+    }
+    .evidence-card.active .evidence-icon-box { background: hsla(120,100%,50%,0.1); border-color: hsla(120,100%,50%,0.3); }
+    .evidence-info { display: flex; align-items: center; gap: 0.625rem; }
+    .evidence-id { font-size: 0.625rem; color: var(--muted-fg); }
+    .evidence-label { font-size: 0.875rem; font-weight: 500; color: var(--fg); transition: color 0.3s; }
+    .evidence-card.active .evidence-label { color: var(--primary); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 0.125rem 0.5rem; border-radius: var(--radius); border: 1px solid;
+    }
+    .badge-analyzed { color: var(--primary); background: hsla(120,100%,50%,0.1); border-color: hsla(120,100%,50%,0.3); }
+    .badge-pending { color: var(--yellow); background: hsla(50,100%,50%,0.1); border-color: hsla(50,100%,50%,0.3); }
+    .badge-locked { color: var(--destructive); background: hsla(0,80%,50%,0.1); border-color: hsla(0,80%,50%,0.3); }
+    .evidence-details {
+      overflow: hidden; transition: max-height 0.3s, opacity 0.3s;
+      max-height: 0; opacity: 0; margin-top: 0;
+    }
+    .evidence-details.open { max-height: 10rem; opacity: 1; margin-top: 0.75rem; }
+    .evidence-details-inner { border-top: 1px solid var(--border); padding-top: 0.75rem; }
+    .evidence-details p { font-size: 0.75rem; color: var(--secondary-fg); line-height: 1.6; }
+    .evidence-details .timestamp { font-size: 0.625rem; color: var(--muted-fg); margin-top: 0.5rem; }
+    .evidence-bottom-line { position: absolute; bottom: 0; right: 1rem; left: 1rem; height: 1px; background: hsla(120,100%,50%,0.4); }
+
+    .summary-bar { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; font-size: 0.625rem; color: var(--muted-fg); text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.25rem; }
+    .summary-dot { height: 6px; width: 6px; border-radius: 50%; display: inline-block; }
+    .summary-item { display: flex; align-items: center; gap: 0.375rem; }
+
+    /* ===== SUSPECT CARDS ===== */
+    .suspect-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .suspect-card {
+      position: relative; border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; background: var(--bg-card); transition: all 0.3s;
+    }
+    .suspect-card:hover { border-color: hsla(120,100%,50%,0.2); }
+    .suspect-card.flagged { border-color: hsla(0,80%,50%,0.4); }
+    .suspect-card.expanded { border-color: hsla(120,100%,50%,0.3); }
+    .suspect-card-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; cursor: pointer; }
+    .suspect-avatar {
+      position: relative; flex-shrink: 0; height: 4rem; width: 4rem;
+      border-radius: var(--radius); overflow: hidden; border: 2px solid var(--border);
+      transition: border-color 0.3s;
+    }
+    .suspect-card:hover .suspect-avatar { border-color: hsla(120,100%,50%,0.2); }
+    .suspect-card.flagged .suspect-avatar { border-color: hsla(0,80%,50%,0.5); }
+    .suspect-avatar img {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: grayscale(100%); transition: filter 0.5s;
+    }
+    .suspect-card:hover .suspect-avatar img { filter: grayscale(0%); }
+    .suspect-info { flex: 1; min-width: 0; }
+    .suspect-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
+    .suspect-meta-right { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .suspect-actions { display: flex; align-items: center; gap: 0.375rem; flex-shrink: 0; }
+    .suspect-name { font-size: 0.875rem; font-weight: 700; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .suspect-alias { font-size: 0.625rem; color: hsla(120,100%,50%,0.7); margin-bottom: 0.25rem; }
+    .suspect-occupation { font-size: 0.75rem; color: var(--muted-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .threat-badge {
+      font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 0.125rem 0.375rem; border-radius: var(--radius); border: 1px solid;
+    }
+    .threat-high { color: var(--destructive); background: hsla(0,80%,50%,0.1); border-color: hsla(0,80%,50%,0.3); }
+    .threat-medium { color: var(--yellow); background: hsla(50,100%,50%,0.1); border-color: hsla(50,100%,50%,0.3); }
+    .threat-low { color: var(--primary); background: hsla(120,100%,50%,0.1); border-color: hsla(120,100%,50%,0.3); }
+    .flag-btn {
+      background: none; border: none; cursor: pointer; padding: 0.25rem;
+      border-radius: var(--radius); color: var(--muted-fg); transition: color 0.2s;
+    }
+    .flag-btn:hover { color: var(--fg); }
+    .flag-btn.flagged { color: var(--destructive); }
+    .chevron-btn { color: var(--muted-fg); transition: transform 0.3s; }
+    .chevron-btn.open { transform: rotate(180deg); }
+
+    .suspect-details {
+      overflow: hidden; transition: max-height 0.4s, opacity 0.4s;
+      max-height: 0; opacity: 0;
+    }
+    .suspect-details.open { max-height: 600px; opacity: 1; }
+    .suspect-details-inner { padding: 0 1rem 1rem; }
+    .suspect-details-inner .divider { border-top: 1px solid var(--border); padding-top: 0.75rem; margin-bottom: 0.75rem; }
+    .detail-section { margin-bottom: 0.75rem; }
+    .detail-label { font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-fg); margin-bottom: 0.375rem; }
+    .detail-text { font-size: 0.75rem; color: var(--secondary-fg); line-height: 1.6; }
+    .detail-text.italic { font-style: italic; color: var(--muted-fg); }
+    .prior-list { list-style: none; padding: 0; }
+    .prior-list li { font-size: 0.75rem; color: var(--secondary-fg); display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.25rem; }
+    .prior-list .arrow { color: var(--primary); margin-top: 0.125rem; }
+    .notes-section { border-top: 1px dashed var(--border); padding-top: 0.5rem; }
+    .notes-label { display: flex; align-items: center; gap: 0.25rem; }
+    .flag-strip { position: absolute; top: 0; right: 0; width: 4px; height: 100%; background: hsla(0,80%,50%,0.6); }
+
+    /* ===== ACCUSATION REPORT ===== */
+    .report-container { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); overflow: hidden; }
+    .report-header-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.5rem 1rem; border-bottom: 1px solid var(--border);
+      background: hsla(120,10%,10%,0.3);
+    }
+    .report-file-name { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--muted-fg); }
+    .report-meta { display: flex; align-items: center; gap: 0.75rem; font-size: 0.625rem; color: var(--muted-fg); text-transform: uppercase; letter-spacing: 0.05em; }
+    .report-status { display: flex; align-items: center; gap: 0.25rem; }
+    .report-status-dot { height: 6px; width: 6px; border-radius: 50%; background: var(--muted-fg); }
+    .report-status-dot.submitted { background: var(--primary); }
+    .report-status-dot.submitting { background: var(--yellow); }
+    .report-prompt { padding: 0.75rem 1rem 0.25rem; }
+    .report-prompt p { font-size: 0.75rem; color: var(--muted-fg); }
+    .report-textarea-wrapper { padding: 0 1rem 0.5rem; }
+    .report-textarea {
+      width: 100%; background: transparent; resize: none; border: none; outline: none;
+      font-size: 0.875rem; line-height: 1.6; color: var(--fg); font-family: var(--font-sans);
+      direction: rtl;
+    }
+    .report-textarea::placeholder { color: hsla(120,20%,40%,0.4); }
+    .report-textarea:disabled { opacity: 0.5; }
+    .report-validation { padding: 0 1rem 0.75rem; font-size: 0.625rem; color: var(--destructive); }
+    .report-actions {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.75rem 1rem; border-top: 1px solid var(--border);
+      background: hsla(120,10%,10%,0.2);
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.375rem 0.75rem; border-radius: var(--radius);
+      font-size: 0.75rem; cursor: pointer; transition: all 0.2s;
+      border: 1px solid var(--border); background: transparent; color: var(--muted-fg);
+      font-family: var(--font-sans);
+    }
+    .btn:hover { border-color: hsla(120,100%,50%,0.3); color: var(--fg); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .btn-primary {
+      background: hsla(120,100%,50%,0.1); border-color: hsla(120,100%,50%,0.4);
+      color: var(--primary); font-weight: 700;
+    }
+    .btn-primary:hover { background: hsla(120,100%,50%,0.2); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary.submitted { background: hsla(120,100%,50%,0.1); border-color: hsla(120,100%,50%,0.3); }
+    .report-confirmation {
+      padding: 0.75rem 1rem; border-top: 1px solid hsla(120,100%,50%,0.2);
+      background: hsla(120,100%,50%,0.05); display: flex; align-items: flex-start; gap: 0.5rem;
+    }
+    .report-confirmation .icon { color: var(--primary); flex-shrink: 0; margin-top: 0.125rem; }
+    .report-confirmation .title { font-size: 0.75rem; color: var(--primary); font-weight: 700; }
+    .report-confirmation .desc { font-size: 0.625rem; color: var(--muted-fg); margin-top: 0.25rem; }
+
+    /* ===== TERMINAL FOOTER ===== */
+    .terminal-footer { border-top: 1px solid var(--border); background: var(--bg-card); padding: 0.75rem 1rem; }
+    .terminal-footer .log-line { font-size: 0.625rem; color: var(--muted-fg); line-height: 1.6; }
+    .terminal-footer .log-line.prompt { color: var(--primary); }
+
+    /* ===== SVG ICONS ===== */
+    .icon-sm { width: 0.75rem; height: 0.75rem; }
+    .icon-md { width: 0.875rem; height: 0.875rem; }
+    .icon-base { width: 1rem; height: 1rem; }
+    .icon-lg { width: 1.25rem; height: 1.25rem; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (min-width: 640px) {
+      .evidence-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 768px) {
+      .header-main { padding: 2rem; }
+      .header-content { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+      .header-case-id { font-size: 1.5rem; }
+      .main-content { padding: 2rem; }
+      .suspect-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .evidence-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    
+  </style>
+</head>
+<body>
+  <div class="app-container scanlines" id="app"></div>
+
+  <script>
+    // ===== SVG ICON DEFINITIONS =====
+    const icons = {
+      wifi: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>`,
+      shield: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>`,
+      terminal: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
+      search: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+      fingerprint: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>`,
+      fileText: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>`,
+      camera: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+      hardDrive: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></svg>`,
+      phone: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
+      mapPin: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`,
+      lock: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      unlock: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+      user: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      alertTriangle: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
+      chevronDown: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`,
+      eye: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>`,
+      fileWarning: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
+      send: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>`,
+      rotateCcw: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
+      checkCircle: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+      loader: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>`,
+    };
+
+    function icon(name, cls = 'icon-sm') {
+      return `<span class="${cls}" style="display:inline-flex;align-items:center;">${icons[name]}</span>`;
+    }
+
+    // ===== STATE =====
+    const state = {
+      selectedEvidence: null,
+      unlockedEvidence: new Set(),
+      expandedSuspect: null,
+      flaggedSuspects: new Set(),
+      report: '',
+      reportStatus: 'idle', // idle | submitting | submitted
+    };
+
+    // ===== DATA =====
+    const evidenceData = [
+      { id: 'EV-001', label: 'بصمات الاصابع', icon: 'fingerprint', status: 'analyzed', description: 'تم استرداد بصمة كامنة جزئية من قارئ بطاقة غرفة الخوادم. تطابقت مع مشتبه بهما اثنين في قاعدة البيانات.', timestamp: '2026-02-10 03:42' },
+      { id: 'EV-002', label: 'سجلات الوصول', icon: 'fileText', status: 'analyzed', description: 'تظهر سجلات الوصول للخادم تسجيل دخول غير مصرح به في الساعة 02:17 من الطرفية الداخلية T-44. استمرت الجلسة 23 دقيقة.', timestamp: '2026-02-10 02:17' },
+      { id: 'EV-003', label: 'لقطات المراقبة', icon: 'camera', status: 'pending', description: 'تظهر لقطات الممر B شخصاً مجهولاً بالقرب من غرفة الخوادم. جاري معالجة التعرف على الوجه.', timestamp: '2026-02-10 02:14' },
+      { id: 'EV-004', label: 'القرص الصلب', icon: 'hardDrive', status: 'analyzed', description: 'تم العثور على قسم مشفر في القرص المسترد. كشف فك التشفير عن اجزاء من الكود المصدري المسروق.', timestamp: '2026-02-09 18:30' },
+      { id: 'EV-005', label: 'سجلات الهاتف', icon: 'phone', status: 'locked', description: 'سري. في انتظار امر قضائي لتحليل اتصالات المشتبه به.', timestamp: '---' },
+      { id: 'EV-006', label: 'تتبع GPS', icon: 'mapPin', status: 'analyzed', description: 'تضع بيانات GPS للمركبة المشتبه به رقم 3 على بعد 200 متر من مبنى شركة نيكسوس اثناء فترة الاختراق.', timestamp: '2026-02-10 01:55' },
+    ];
+
+    const suspectsData = [
+      { id: 'S-001', name: 'فيكتور درافن', alias: 'المهندس', photo: './s-1.jpg', age: 47, occupation: 'مهندس انظمة سابق في شركة نيكسوس', threatLevel: 'high', priors: ['تجسس تجاري (2019)', 'وصول غير مصرح به للشبكة (2021)', 'عرقلة تحقيق (2022)'], connection: 'تم فصله من شركة نيكسوس قبل 18 شهراً. يحتفظ بمعرفة بهندسة الحاسوب الرئيسي. معروف بحقده على المدير التقني.', alibi: 'يدعي انه كان في المنزل. لا شهود. بيانات GPS للهاتف غير حاسمة.', notes: 'يُظهر الشخص معرفة واسعة ببروتوكولات الامن الداخلي. نتائج جهاز كشف الكذب: غير حاسمة.' },
+      { id: 'S-002', name: 'إيلينا مارشيتي', alias: 'الشبح', photo: './s-2.jpg', age: 34, occupation: 'مستشارة امنية مستقلة', threatLevel: 'medium', priors: ['احتيال هوية (2020، أُسقطت التهم)', 'اشتباه بالاتجار بالبيانات (غير مؤكد)'], connection: 'تم التعاقد معها من قبل شركة نيكسوس لاختبار الاختراق قبل 6 اشهر. لا تزال لديها جهات اتصال داخلية.', alibi: 'تقول إنها كانت تحضر مؤتمراً في برلين. تؤكد سجلات الطيران المغادرة لكن ليس الوصول.', notes: 'معروفة بارتباطها بمجموعة قرصنة سرية. متعاونة اثناء الاستجواب لكن مراوغة في التفاصيل.' },
+      { id: 'S-003', name: 'ماركوس ويب', alias: 'السلك الشبحي', photo: './s-3.jpg', age: 26, occupation: 'مطور مبتدئ في شركة نيكسوس', threatLevel: 'medium', priors: ['لا يوجد سجل جنائي'], connection: 'موظف حالي لديه صلاحية وصول نشطة لغرفة الخوادم. تضعه بيانات GPS بالقرب من المبنى اثناء الاختراق.', alibi: 'يدعي انه ترك بطاقته في المكتب وعاد لاستردادها حوالي الساعة 2 صباحاً.', notes: 'تم تجاوزه مؤخراً في الترقية. تُظهر السجلات المالية ايداعات كبيرة غير مبررة. بدا متوتراً بشكل واضح اثناء المقابلة.' },
+      { id: 'S-004', name: 'هاوارد ستيرلينغ', alias: 'المدير', photo: './s-4.jpg', age: 63, occupation: 'عضو مجلس إدارة شركة نيكسوس', threatLevel: 'low', priors: ['تحقيق هيئة الاوراق المالية (2018، تسوية)', 'تحقيق تهرب ضريبي (2020، تمت التبرئة)'], connection: 'يمتلك حصصاً كبيرة في الشركة المنافسة ابيكس تكنولوجيز. لديه وصول لطرفيات قاعة مجلس الادارة.', alibi: 'حضر حفل خيري حتى منتصف الليل، اكد ذلك عدة شهود. يدعي السائق انه اوصله الى المنزل.', notes: 'دوافعه مالية. تشير المذكرات الداخلية الى معارضته لمبادرة الامن الجديدة. هادئ ومتماسك اثناء الاستجواب.' },
+    ];
+
+    const logLines = [
+      '> sys.init: تم تحميل طرفية التحقيق',
+      '> db.connect: تم الاتصال بقاعدة بيانات الادلة [موافق]',
+      '> auth.verify: تم التحقق من بيانات اعتماد العميل',
+      '> sec.scan: اكتمل فحص المحيط. لم يتم اكتشاف اي اختراقات',
+      '> net.trace: جاري مراقبة البصمات الرقمية للمشتبه بهم...',
+      '> enc.status: جميع القنوات مشفرة [AES-256-GCM]',
+    ];
+
+    // ===== HELPER FUNCTIONS =====
+    function getStatusBadgeClass(status) {
+      if (status === 'analyzed') return 'badge-analyzed';
+      if (status === 'pending') return 'badge-pending';
+      return 'badge-locked';
+    }
+    function getStatusLabel(status, wasLocked) {
+      if (wasLocked && status === 'analyzed') return 'مفتوح';
+      const map = { analyzed: 'تم التحليل', pending: 'قيد الانتظار', locked: 'مقفل' };
+      return map[status];
+    }
+    function getStatusIcon(status) {
+      if (status === 'analyzed') return 'search';
+      if (status === 'pending') return 'search';
+      return 'lock';
+    }
+    function getThreatClass(level) {
+      return { high: 'threat-high', medium: 'threat-medium', low: 'threat-low' }[level];
+    }
+    function getThreatLabel(level) {
+      return { high: 'عالي', medium: 'متوسط', low: 'منخفض' }[level];
+    }
+
+    // ===== RENDER FUNCTIONS =====
+    function renderHeader() {
+      const now = new Date();
+      const time = now.toLocaleTimeString('ar-EG', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const date = now.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+      return `
+        <header class="header scanlines">
+          <div class="header-status-bar">
+            <div class="group">
+              <span style="display:flex;align-items:center;gap:0.375rem;">
+                <span class="icon-sm text-primary" style="display:inline-flex">${icons.wifi}</span>
+                <span class="font-mono" dir="ltr">SECURE_LINK</span>
+              </span>
+              <span class="font-mono" dir="ltr" style="display:none;">AES-256 :التشفير</span>
+            </div>
+            <div class="group">
+              <span class="font-mono" dir="ltr" style="display:none;">0x7F3A :الجلسة</span>
+              <span>${date}</span>
+              <span class="text-primary font-bold font-mono" id="header-clock" style="font-variant-numeric:tabular-nums;">${time}</span>
+            </div>
+          </div>
+          <div class="header-main">
+            <div class="header-content">
+              <div class="header-title-area">
+                <div class="header-title-row">
+                  <div class="header-icon-box">
+                    <span class="icon-lg text-primary" style="display:inline-flex">${icons.shield}</span>
+                  </div>
+                  <div>
+                    <p class="header-subtitle">تحقيق سري</p>
+                    <h1 class="header-case-id neon-glow animate-flicker font-mono" dir="ltr">CASE//FILE #2187</h1>
+                  </div>
+                </div>
+                <p class="header-desc">
+                  > العملية: <span class="text-primary">إشارة منتصف الليل</span>
+                  <span class="text-muted"> // تم رصد وصول غير مصرح به إلى الحاسوب الرئيسي لشركة نيكسوس. تم تحديد عدة مشتبه بهم. الاولوية: حرجة</span>
+                </p>
+              </div>
+              <div class="status-box">
+                <div class="status-row">
+                  <span class="icon-md text-muted" style="display:inline-flex">${icons.terminal}</span>
+                  <span class="text-muted">الحالة:</span>
+                  <span class="text-primary font-bold">نشط</span>
+                </div>
+                <div class="status-row">
+                  <span class="text-muted">التصريح:</span>
+                  <span class="text-destructive font-bold">المستوى 5</span>
+                </div>
+                <div class="status-row">
+                  <span class="text-muted">المحقق الرئيسي:</span>
+                  <span class="text-secondary">المحقق فوس</span>
+                </div>
+                <div class="status-row">
+                  <span class="status-dot animate-pulse"></span>
+                  <span class="text-muted">جاري التسجيل</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>`;
+    }
+
+    function renderEvidencePanel() {
+      const analyzedCount = evidenceData.filter(e => e.status === 'analyzed').length;
+      const pendingCount = evidenceData.filter(e => e.status === 'pending').length;
+      const lockedCount = evidenceData.filter(e => e.status === 'locked' && !state.unlockedEvidence.has(e.id)).length;
+      const unlockedCount = state.unlockedEvidence.size;
+
+      const cards = evidenceData.map((item, i) => {
+        const effectiveStatus = (item.status === 'locked' && state.unlockedEvidence.has(item.id)) ? 'analyzed' : item.status;
+        const wasLocked = item.status === 'locked' && state.unlockedEvidence.has(item.id);
+        const isSelected = state.selectedEvidence === item.id;
+        const isLocked = item.status === 'locked' && !state.unlockedEvidence.has(item.id);
+
+        return `
+          <button class="evidence-card ${isSelected ? 'active neon-border-glow' : ''} animate-slide-in"
+                  style="animation-delay:${i * 80}ms"
+                  onclick="handleEvidenceClick('${item.id}', '${item.status}')">
+            <div class="evidence-card-header">
+              <span class="status-badge ${getStatusBadgeClass(effectiveStatus)}">
+                <span class="icon-sm" style="display:inline-flex;width:10px;height:10px;">${icons[getStatusIcon(effectiveStatus)]}</span>
+                ${getStatusLabel(effectiveStatus, wasLocked)}
+              </span>
+              <div class="evidence-info">
+                <div style="text-align:right;">
+                  <p class="evidence-id font-mono">${item.id}</p>
+                  <p class="evidence-label ${isSelected ? 'text-primary' : ''}">${item.label}</p>
+                </div>
+                <div class="evidence-icon-box">
+                  <span class="icon-base ${isSelected ? 'text-primary' : 'text-muted'}" style="display:inline-flex">${icons[item.icon]}</span>
+                </div>
+              </div>
+            </div>
+            <div class="evidence-details ${isSelected ? 'open' : ''}">
+              <div class="evidence-details-inner">
+                <p>${isLocked ? `<span class="text-destructive" style="display:flex;align-items:center;gap:0.375rem;"><span class="icon-sm" style="display:inline-flex">${icons.lock}</span> جاري فتح القفل...</span>` : item.description}</p>
+                <p class="timestamp font-mono" dir="ltr">${item.timestamp} :الطابع الزمني</p>
+              </div>
+            </div>
+            ${isSelected ? '<div class="evidence-bottom-line"></div>' : ''}
+          </button>`;
+      }).join('');
+
+      return `
+        <section class="section-gap">
+          <div class="section-header">
+            <div class="line"></div>
+            <div class="label">
+              <span class="icon-md" style="display:inline-flex">${icons.search}</span>
+              خزنة الادلة
+            </div>
+            <div class="line"></div>
+          </div>
+          <div class="evidence-grid">${cards}</div>
+          <div class="summary-bar">
+            <span class="summary-item"><span class="summary-dot" style="background:var(--primary)"></span> ${analyzedCount} تم تحليلها</span>
+            <span class="summary-item"><span class="summary-dot" style="background:var(--yellow)"></span> ${pendingCount} قيد الانتظار</span>
+            <span class="summary-item"><span class="summary-dot" style="background:var(--destructive)"></span> ${lockedCount} مقفلة</span>
+            <span class="summary-item"><span class="icon-sm" style="display:inline-flex">${icons.unlock}</span> ${unlockedCount} مفتوحة</span>
+          </div>
+        </section>`;
+    }
+
+    function renderSuspectCards() {
+      const cards = suspectsData.map((suspect, i) => {
+        const isExpanded = state.expandedSuspect === suspect.id;
+        const isFlagged = state.flaggedSuspects.has(suspect.id);
+
+        const priorsHtml = suspect.priors.map(p => `<li><span class="arrow">></span>${p}</li>`).join('');
+
+        return `
+          <div class="suspect-card ${isFlagged ? 'flagged neon-border-glow' : ''} ${isExpanded ? 'expanded' : ''} animate-slide-in"
+               style="animation-delay:${i * 100}ms">
+            <div class="suspect-card-header" onclick="toggleSuspect('${suspect.id}')">
+              <div class="suspect-avatar ${isFlagged ? 'flagged' : ''}">
+               <img src="${suspect.photo}" alt="${suspect.name}" />
+              </div>
+              <div class="suspect-info">
+                <div class="suspect-meta">
+                  <div class="suspect-meta-right">
+                    <span class="font-mono" style="font-size:0.625rem;color:var(--muted-fg);">${suspect.id}</span>
+                    <span class="threat-badge ${getThreatClass(suspect.threatLevel)}">${getThreatLabel(suspect.threatLevel)}</span>
+                  </div>
+                  <div class="suspect-actions">
+                    <button class="flag-btn ${isFlagged ? 'flagged' : ''}" onclick="event.stopPropagation();toggleFlag('${suspect.id}')" title="${isFlagged ? 'إزالة علامة' : 'وضع علامة كمشتبه رئيسي'}">
+                      <span class="icon-md" style="display:inline-flex">${icons.alertTriangle}</span>
+                    </button>
+                    <span class="icon-base chevron-btn ${isExpanded ? 'open' : ''}" style="display:inline-flex">${icons.chevronDown}</span>
+                  </div>
+                </div>
+                <h3 class="suspect-name">${suspect.name}</h3>
+                <p class="suspect-alias">المعروف بـ "${suspect.alias}"</p>
+                <p class="suspect-occupation">${suspect.occupation}</p>
+              </div>
+            </div>
+            <div class="suspect-details ${isExpanded ? 'open' : ''}">
+              <div class="suspect-details-inner">
+                <div class="divider"></div>
+                <div class="detail-section">
+                  <p class="detail-label">السجل الجنائي</p>
+                  <ul class="prior-list">${priorsHtml}</ul>
+                </div>
+                <div class="detail-section">
+                  <p class="detail-label">الصلة بالقضية</p>
+                  <p class="detail-text">${suspect.connection}</p>
+                </div>
+                <div class="detail-section">
+                  <p class="detail-label">الحجة الدفاعية</p>
+                  <p class="detail-text">${suspect.alibi}</p>
+                </div>
+                <div class="detail-section notes-section">
+                  <p class="detail-label notes-label"><span class="icon-sm" style="display:inline-flex">${icons.eye}</span> ملاحظات المحقق</p>
+                  <p class="detail-text italic">${suspect.notes}</p>
+                </div>
+              </div>
+            </div>
+            ${isFlagged ? '<div class="flag-strip"></div>' : ''}
+          </div>`;
+      }).join('');
+
+      const flaggedAliases = suspectsData.filter(s => state.flaggedSuspects.has(s.id)).map(s => s.alias).join('، ');
+
+      return `
+        <section class="section-gap">
+          <div class="section-header">
+            <div class="line"></div>
+            <div class="label">
+              <span class="icon-md" style="display:inline-flex">${icons.user}</span>
+              قاعدة بيانات المشتبه بهم
+            </div>
+            <div class="line"></div>
+          </div>
+          <div class="suspect-grid">${cards}</div>
+          <div class="summary-bar" style="margin-top:1rem;">
+            <span>${suspectsData.length} اشخاص مسجلين</span>
+            <span class="summary-item">
+              <span class="icon-sm text-destructive" style="display:inline-flex">${icons.alertTriangle}</span>
+              ${state.flaggedSuspects.size} تم وضع علامة
+            </span>
+            ${state.flaggedSuspects.size > 0 ? `<span class="text-destructive">المشتبه الرئيسي${state.flaggedSuspects.size > 1 ? 'ون' : ''}: ${flaggedAliases}</span>` : ''}
+          </div>
+        </section>`;
+    }
+
+    function renderAccusationReport() {
+      const charCount = state.report.length;
+      const isValid = state.report.trim().length >= 50;
+      const remaining = 50 - state.report.trim().length;
+
+      let statusDotClass = '';
+      let statusText = 'مسودة';
+      if (state.reportStatus === 'submitted') { statusDotClass = 'submitted'; statusText = 'تم الايداع'; }
+      else if (state.reportStatus === 'submitting') { statusDotClass = 'submitting'; statusText = 'جاري المعالجة'; }
+
+      let submitBtnContent = `<span class="icon-sm" style="display:inline-flex">${icons.send}</span> تقديم الاتهام`;
+      let submitBtnClass = 'btn btn-primary';
+      let submitDisabled = !isValid || state.reportStatus === 'submitting' || state.reportStatus === 'submitted';
+
+      if (state.reportStatus === 'submitting') {
+        submitBtnContent = `<span class="icon-sm animate-spin" style="display:inline-flex">${icons.loader}</span> جاري تقديم التقرير...`;
+      } else if (state.reportStatus === 'submitted') {
+        submitBtnContent = `<span class="icon-sm" style="display:inline-flex">${icons.checkCircle}</span> تم تقديم التقرير`;
+        submitBtnClass = 'btn btn-primary submitted';
+      }
+
+      return `
+        <section class="section-gap">
+          <div class="section-header">
+            <div class="line"></div>
+            <div class="label">
+              <span class="icon-md" style="display:inline-flex">${icons.fileWarning}</span>
+              تقرير الاتهام
+            </div>
+            <div class="line"></div>
+          </div>
+          <div class="report-container">
+            <div class="report-header-bar">
+              <div class="report-file-name">
+                <span class="icon-md" style="display:inline-flex">${icons.fileText}</span>
+                <span class="font-mono" dir="ltr">report_final.txt</span>
+              </div>
+              <div class="report-meta">
+                <span style="font-variant-numeric:tabular-nums;">${charCount} حرف</span>
+                <span class="report-status">
+                  <span class="report-status-dot ${statusDotClass} ${state.reportStatus === 'submitting' ? 'animate-pulse' : ''}"></span>
+                  <span class="${state.reportStatus === 'submitted' ? 'text-primary' : state.reportStatus === 'submitting' ? 'text-yellow' : ''}">${statusText}</span>
+                </span>
+              </div>
+            </div>
+            <div class="report-prompt">
+              <p class="font-mono" dir="ltr" style="font-size:0.75rem;">
+                <span class="text-primary">root@case-2187</span><span class="text-muted">:</span><span class="text-secondary">~/reports</span><span class="text-muted">$ </span><span class="text-fg">nano accusation_report.txt</span><span class="cursor-blink text-primary">_</span>
+              </p>
+            </div>
+            <div class="report-textarea-wrapper">
+              <textarea class="report-textarea"
+                rows="8"
+                placeholder="بناءً على الادلة التي تم تحليلها، اتهم [اسم المشتبه به] بـ [وصف الجريمة]. الادلة التالية تدعم هذا الاتهام..."
+                oninput="handleReportInput(this)"
+                ${state.reportStatus === 'submitting' ? 'disabled' : ''}
+              >${state.report}</textarea>
+            </div>
+            ${charCount > 0 && !isValid ? `<div class="report-validation">> يجب ان يكون التقرير 50 حرفاً على الاقل. (${remaining} حرف إضافي مطلوب)</div>` : ''}
+            <div class="report-actions">
+              <button class="btn" onclick="handleReportReset()" ${state.reportStatus === 'submitting' || (!state.report && state.reportStatus === 'idle') ? 'disabled' : ''}>
+                <span class="icon-sm" style="display:inline-flex">${icons.rotateCcw}</span>
+                مسح
+              </button>
+              <button class="${submitBtnClass} ${isValid && state.reportStatus === 'idle' ? 'neon-border-glow' : ''}" onclick="handleReportSubmit()" ${submitDisabled ? 'disabled' : ''}>
+                ${submitBtnContent}
+              </button>
+            </div>
+            ${state.reportStatus === 'submitted' ? `
+              <div class="report-confirmation">
+                <span class="icon-base text-primary icon" style="display:inline-flex;margin-top:2px;">${icons.checkCircle}</span>
+                <div>
+                  <p class="title">تم تقديم تقرير الاتهام بنجاح</p>
+                  <p class="desc">تم تشفير التقرير وإرساله الى القيادة المركزية. في انتظار مراجعة كبار المحققين.</p>
+                </div>
+              </div>` : ''}
+          </div>
+        </section>`;
+    }
+
+    function renderTerminalFooter() {
+      return `
+        <footer class="terminal-footer" id="terminal-footer">
+          <div id="terminal-lines" style="max-height:7rem;overflow-y:auto;"></div>
+        </footer>`;
+    }
+
+    // ===== EVENT HANDLERS =====
+    function handleEvidenceClick(id, originalStatus) {
+      if (originalStatus === 'locked' && !state.unlockedEvidence.has(id)) {
+        state.unlockedEvidence.add(id);
+      }
+      state.selectedEvidence = state.selectedEvidence === id ? null : id;
+      renderApp();
+    }
+
+    function toggleSuspect(id) {
+      state.expandedSuspect = state.expandedSuspect === id ? null : id;
+      renderApp();
+    }
+
+    function toggleFlag(id) {
+      if (state.flaggedSuspects.has(id)) {
+        state.flaggedSuspects.delete(id);
+      } else {
+        state.flaggedSuspects.add(id);
+      }
+      renderApp();
+    }
+
+    function handleReportInput(textarea) {
+      state.report = textarea.value;
+      if (state.reportStatus === 'submitted') state.reportStatus = 'idle';
+      renderApp();
+      // Restore cursor position
+      const el = document.querySelector('.report-textarea');
+      if (el) {
+        el.focus();
+        el.selectionStart = el.selectionEnd = textarea.selectionStart;
+      }
+    }
+
+    function handleReportSubmit() {
+      if (state.report.trim().length < 50) return;
+      state.reportStatus = 'submitting';
+      renderApp();
+      setTimeout(() => {
+        state.reportStatus = 'submitted';
+        renderApp();
+      }, 2000);
+    }
+
+    function handleReportReset() {
+      state.report = '';
+      state.reportStatus = 'idle';
+      renderApp();
+      const el = document.querySelector('.report-textarea');
+      if (el) el.focus();
+    }
+
+    // ===== CLOCK =====
+    function updateClock() {
+      const el = document.getElementById('header-clock');
+      if (el) {
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString('ar-EG', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+    }
+
+    // ===== TERMINAL LOG ANIMATION =====
+    let terminalInitialized = false;
+    function initTerminalLogs() {
+      if (terminalInitialized) return;
+      terminalInitialized = true;
+      const container = document.getElementById('terminal-lines');
+      if (!container) return;
+
+      logLines.forEach((line, i) => {
+        setTimeout(() => {
+          const p = document.createElement('p');
+          p.className = 'log-line font-mono animate-slide-in';
+          p.textContent = line;
+          container.appendChild(p);
+
+          if (i === logLines.length - 1) {
+            setTimeout(() => {
+              const prompt = document.createElement('p');
+              prompt.className = 'log-line prompt font-mono';
+              prompt.innerHTML = '> في انتظار إدخال المحقق...<span class="cursor-blink">_</span>';
+              container.appendChild(prompt);
+            }, 400);
+          }
+        }, 600 * (i + 1));
+      });
+    }
+
+    // ===== RESPONSIVE STATUS BAR =====
+    function updateResponsiveElements() {
+      const width = window.innerWidth;
+      document.querySelectorAll('.header-status-bar span[dir="ltr"][style*="display:none"]').forEach(el => {
+        el.style.display = width >= 640 ? '' : 'none';
+      });
+    }
+
+    // ===== MAIN RENDER =====
+    function renderApp() {
+      const app = document.getElementById('app');
+      const savedScroll = window.scrollY;
+
+      app.innerHTML = `
+        ${renderHeader()}
+        <main class="main-content">
+          ${renderEvidencePanel()}
+          ${renderSuspectCards()}
+          ${renderAccusationReport()}
+        </main>
+        ${renderTerminalFooter()}
+      `;
+
+      // Restore textarea state
+      const textarea = document.querySelector('.report-textarea');
+      if (textarea) {
+        textarea.value = state.report;
+      }
+
+      window.scrollTo(0, savedScroll);
+      updateResponsiveElements();
+      initTerminalLogs();
+    }
+
+    // ===== INIT =====
+    renderApp();
+    setInterval(updateClock, 1000);
+    window.addEventListener('resize', updateResponsiveElements);
+  </script>
+  <div style="position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(0, 20, 0, 0.9); border-top: 1px solid #00ff41; color: #00ff41; text-align: center; padding: 5px; font-family: 'JetBrains Mono', monospace; font-size: 12px; z-index: 1000;">
+        SYSTEM LOG: [ نـظـام الـتـحـقـيـقـات بـإشـراف الـمـحـقـق: إيـهـاب الـنـجـار ]
+    </div>
+
+</body>
+</html>
